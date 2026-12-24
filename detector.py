@@ -3,6 +3,7 @@ from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
 
+from tracker import overlap
 import cv2
 import numpy as np
 import onnxruntime as ort
@@ -24,6 +25,18 @@ def prepare():
     return MODEL
 
 
+def suppress_duplicates(boxes):
+    """Greedy NMS on confidence-ordered person boxes."""
+    if len(boxes) < 2:
+        return boxes
+    scores = overlap(boxes, boxes)
+    keep = []
+    for i in range(len(boxes)):
+        if not keep or scores[i, keep].max() <= .65:
+            keep.append(i)
+    return boxes[keep]
+
+
 class Detector:
     def __init__(self):
         options = ort.SessionOptions()
@@ -41,7 +54,9 @@ class Detector:
         center, size = np.split(boxes[0, keep], 2, axis=1)
         corners = np.hstack([center - size / 2, center + size / 2])
         corners = corners.clip(0, 1) * [width, height, width, height]
-        return corners[(corners[:, 2:] > corners[:, :2]).all(axis=1)]
+        valid = (corners[:, 2:] > corners[:, :2]).all(axis=1)
+        order = np.argsort(-logits[0, keep, 0][valid], kind="stable")
+        return suppress_duplicates(corners[valid][order])
 
 
 if __name__ == "__main__":
