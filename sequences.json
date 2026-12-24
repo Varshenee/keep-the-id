@@ -1,0 +1,4 @@
+{
+  "tuning": ["MOT17-02-FRCNN", "MOT17-05-FRCNN"],
+  "testing": ["MOT17-09-FRCNN", "MOT17-11-FRCNN"]
+}
