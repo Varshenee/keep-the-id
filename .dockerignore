@@ -1,0 +1,9 @@
+**
+!requirements.txt
+!requirements-app.txt
+!api.py
+!processor.py
+!tracker.py
+!motion.py
+!detector.py
+!index.html
