@@ -119,10 +119,11 @@ dialog button{margin-top:22px}
 </section></div>
 <footer class="row between"><div class="row"><svg viewBox="0 0 24 24"><path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5zM9 12l2 2 4-5"/></svg>Video processing stays on this computer</div><span id="model"></span></footer>
 </main>
-<dialog><h3>How it works</h3><p>Choose a short clip, check the preview and select Start tracking. Keep this page open during processing.</p><p>Switch between the original and annotated video. Select a timestamp to jump to that moment.</p><p>Each ID represents a track. People can receive new IDs after a gap. Download the silent MP4 before shutting down the service.</p><form method="dialog"><button>Close</button></form></dialog>
+<dialog><h3>How it works</h3><p>Choose a short clip, check the preview and select Start tracking. Keep this page open during processing.</p><p>Switch between the original and annotated video. Select a timestamp to jump to that moment.</p><p>Each ID represents a track. People can receive new IDs after a gap. Download the silent MP4 before the displayed deadline or service shutdown.</p><form method="dialog"><button>Close</button></form></dialog>
 <script>
 const $ = selector => document.querySelector(selector)
 const video = $('video'), drop = $('#drop'), input = $('#file'), bar = $('progress')
+let expiryTimer
 let file, original, result, busy = false, showingOriginal = true
 
 function display(selector, visible) {
@@ -160,6 +161,8 @@ $('#help').onclick = () => $('dialog').showModal()
 function clearClip() {
   if (busy) return
   video.pause()
+  clearTimeout(expiryTimer)
+  $('a').removeAttribute('href')
   video.onloadedmetadata = null
   video.removeAttribute('src')
   video.load()
@@ -234,8 +237,19 @@ function showResults(job) {
   if (video.readyState) video.currentTime = 0
   switchView(false)
   const count = job.tracks.length
+  if (job.expires_in_seconds != null) {
+    const ms = job.expires_in_seconds * 1000
+    const until = new Date(Date.now() + ms).toLocaleTimeString()
+    expiryTimer = setTimeout(() => {
+      clearClip()
+      alertUser('Result expired. Choose the video again to reprocess it.')
+    }, ms)
+    $('#message').textContent = 'Download by ' + until + '.'
+  } else {
+    $('#message').textContent = 'Tracking complete'
+  }
   $('#count').textContent = count + (count === 1 ? ' ID' : ' IDs')
-  $('#message').textContent = count ? 'Select a timestamp to seek.' : 'Tracking complete'
+  if (count) $('#message').textContent += ' Select a time to seek.'
   display('.empty',!count)
   display('#records',count)
   $('#emptyTitle').textContent = 'No people detected'

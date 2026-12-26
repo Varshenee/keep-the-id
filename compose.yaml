@@ -1,6 +1,8 @@
 services:
   tracker:
     build: .
+    environment:
+      RESULT_TTL_SECONDS: "${RESULT_TTL_SECONDS:-1800}"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u, json; assert json.load(u.urlopen('http://127.0.0.1:8000/health', timeout=4))['ready']"]
       interval: 5s

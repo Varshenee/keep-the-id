@@ -2,6 +2,7 @@
 !requirements.txt
 !requirements-app.txt
 !api.py
+!jobs.py
 !processor.py
 !tracker.py
 !motion.py
